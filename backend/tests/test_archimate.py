@@ -67,6 +67,26 @@ def test_valider_accepte_un_volet_qui_cite_un_volet_precedent():
     valider(lire_bloc(VOLET)[1], "app-", {"aff-rediger"})
 
 
+@pytest.mark.parametrize(
+    ("ecrit", "canonique"),
+    [("association", "Association"), ("SERVING", "Serving"), ("Assignment ", "Assignment")],
+)
+def test_lire_bloc_ramene_le_type_de_relation_a_son_orthographe(ecrit, canonique):
+    m = modele(relations=[{"type": ecrit, "source": "app-portail", "cible": "aff-rediger"}])
+    assert m.relations[0].type == canonique
+    valider(m, "app-", {"aff-rediger"})
+
+
+@pytest.mark.parametrize(
+    ("ecrit", "canonique"),
+    [("applicationcomponent", "ApplicationComponent"), ("Business Actor", "BusinessActor")],
+)
+def test_lire_bloc_ramene_le_type_d_element_a_son_orthographe(ecrit, canonique):
+    m = modele(elements=[{"id": "app-portail", "type": ecrit, "nom": "Portail"}])
+    assert m.elements[0].type == canonique
+    valider(m, "app-", {"aff-rediger"})
+
+
 def element(**champs):
     return {"id": "app-portail", "type": "ApplicationComponent", "nom": "Portail"} | champs
 

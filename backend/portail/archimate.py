@@ -18,15 +18,25 @@ class BlocInvalide(ValueError):
 Texte = Annotated[str, BeforeValidator(lambda v: "" if v is None else v)]
 
 
+def _cle(v: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", v.lower())
+
+
+def _canonique(connus: frozenset[str]):
+    """Ramène « association » ou « Business Actor » à l'orthographe ArchiMate ; inconnu : inchangé."""
+    table = {_cle(t): t for t in connus}
+    return BeforeValidator(lambda v: table.get(_cle(v), v) if isinstance(v, str) else v)
+
+
 class Element(BaseModel):
     id: str
-    type: str
+    type: Annotated[str, _canonique(ELEMENTS)]
     nom: str
     description: Texte = ""
 
 
 class Relation(BaseModel):
-    type: str
+    type: Annotated[str, _canonique(RELATIONS)]
     source: str
     cible: str
     nom: Texte = ""
