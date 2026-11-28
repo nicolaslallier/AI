@@ -53,19 +53,15 @@ def test_root_ne_contient_pas_color_scheme_light_dark():
             if profondeur == 0:
                 break
         i += 1
-    bloc_root = contenu[debut:i + 1]
-    assert "light dark" not in bloc_root, (
-        ":root contient encore 'color-scheme: light dark'"
-    )
+    bloc_root = contenu[debut : i + 1]
+    assert "light dark" not in bloc_root, ":root contient encore 'color-scheme: light dark'"
 
 
 def test_themes_present():
     """Chaque sélecteur [data-theme='…'] doit être présent."""
     contenu = _contenu()
     for theme in THEMES:
-        assert f'[data-theme="{theme}"]' in contenu, (
-            f"[data-theme=\"{theme}\"] absent"
-        )
+        assert f'[data-theme="{theme}"]' in contenu, f'[data-theme="{theme}"] absent'
 
 
 def test_themes_variables():
@@ -75,7 +71,7 @@ def test_themes_variables():
         # Extraire le bloc du thème
         pattern = re.escape(f'[data-theme="{theme}"]') + r"\s*\{"
         m = re.search(pattern, contenu)
-        assert m, f"[data-theme=\"{theme}\"] absent"
+        assert m, f'[data-theme="{theme}"] absent'
         debut = m.end() - 1
         profondeur = 0
         i = debut
@@ -87,9 +83,9 @@ def test_themes_variables():
                 if profondeur == 0:
                     break
             i += 1
-        bloc_theme = contenu[debut:i + 1]
+        bloc_theme = contenu[debut : i + 1]
         for var in VARIABLES_THEME:
-            assert var in bloc_theme, f"Variable {var} manquante dans [data-theme=\"{theme}\"]"
+            assert var in bloc_theme, f'Variable {var} manquante dans [data-theme="{theme}"]'
 
 
 def test_themes_color_scheme_clair():
@@ -108,10 +104,8 @@ def test_themes_color_scheme_clair():
             if profondeur == 0:
                 break
         i += 1
-    bloc = contenu[debut:i + 1]
-    assert "color-scheme: light" in bloc, (
-        '[data-theme="clair"] doit contenir color-scheme: light'
-    )
+    bloc = contenu[debut : i + 1]
+    assert "color-scheme: light" in bloc, '[data-theme="clair"] doit contenir color-scheme: light'
 
 
 def test_themes_color_scheme_sombre():
@@ -130,10 +124,8 @@ def test_themes_color_scheme_sombre():
             if profondeur == 0:
                 break
         i += 1
-    bloc = contenu[debut:i + 1]
-    assert "color-scheme: dark" in bloc, (
-        '[data-theme="sombre"] doit contenir color-scheme: dark'
-    )
+    bloc = contenu[debut : i + 1]
+    assert "color-scheme: dark" in bloc, '[data-theme="sombre"] doit contenir color-scheme: dark'
 
 
 def test_themes_color_scheme_high_contrast():
@@ -152,7 +144,7 @@ def test_themes_color_scheme_high_contrast():
             if profondeur == 0:
                 break
         i += 1
-    bloc = contenu[debut:i + 1]
+    bloc = contenu[debut : i + 1]
     assert "color-scheme: dark" in bloc, (
         '[data-theme="high-contrast"] doit contenir color-scheme: dark'
     )
@@ -174,10 +166,8 @@ def test_themes_color_scheme_ocean():
             if profondeur == 0:
                 break
         i += 1
-    bloc = contenu[debut:i + 1]
-    assert "color-scheme: dark" in bloc, (
-        '[data-theme="ocean"] doit contenir color-scheme: dark'
-    )
+    bloc = contenu[debut : i + 1]
+    assert "color-scheme: dark" in bloc, '[data-theme="ocean"] doit contenir color-scheme: dark'
 
 
 def test_themes_ne_contiennent_pas_color_scheme_light_dark():
@@ -185,7 +175,7 @@ def test_themes_ne_contiennent_pas_color_scheme_light_dark():
     contenu = _contenu()
     for theme in THEMES:
         m = re.search(re.escape(f'[data-theme="{theme}"]') + r"\s*\{", contenu)
-        assert m, f"[data-theme=\"{theme}\"] absent"
+        assert m, f'[data-theme="{theme}"] absent'
         debut = m.end() - 1
         profondeur = 0
         i = debut
@@ -197,7 +187,7 @@ def test_themes_ne_contiennent_pas_color_scheme_light_dark():
                 if profondeur == 0:
                     break
             i += 1
-        bloc = contenu[debut:i + 1]
+        bloc = contenu[debut : i + 1]
         assert "light dark" not in bloc, (
             f"[data-theme=\"{theme}\"] ne doit pas contenir 'light dark'"
         )
