@@ -402,3 +402,11 @@ export const renvoyerCarteDoc = (id: number, remarques: string[]) =>
   appel<CarteDoc>('POST', `/docs/cartes/${id}/renvoyer`, { remarques })
 export const relancerCarteDoc = (id: number) => appel<CarteDoc>('POST', `/docs/cartes/${id}/relancer`)
 export const supprimerCarteDoc = (id: number) => appel<void>('DELETE', `/docs/cartes/${id}`)
+
+// --- theme ---------------------------------------------------------------
+export interface ThemeActuel {
+  nom: string
+  couleur: string
+}
+export const lireTheme = () => appel<ThemeActuel>('GET', '/theme')
+export const changerTheme = (nom: string) => appel<ThemeActuel>('PUT', '/theme', { nom })
