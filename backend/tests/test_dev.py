@@ -853,6 +853,52 @@ async def test_relance_ferme_l_ancienne_pr(monde):
     assert monde.github.commentaires == [(1, f"Remplacée par {monde.github.prs[2]['url']}")]
 
 
+async def _remettre_prete(monde, tache_id: int = 1) -> None:
+    async with monde.sessions() as s:
+        t = await s.get(Tache, tache_id)
+        t.verrou, t.colonne = None, "prete"
+        await s.commit()
+
+
+async def _lancer_bloquee(monde) -> int:
+    """Même scénario que test_blocage_pousse_la_branche_sans_pr : bloquée, branche poussée."""
+    monde.lanceur.codes = {CIBLES: [1], "pytest": [1]}
+    monde.llm.reponses = [*TESTS_OK, *CODE_OK]
+    return await monde.lancer()
+
+
+async def test_nouvelle_tentative_supprime_la_branche_bloquee(monde):
+    await _lancer_bloquee(monde)
+    await _remettre_prete(monde)
+    pid = await _lancer_bloquee(monde)
+    ex, tache, _pipeline = await monde.etat(pid)
+    assert ex.n == 2
+    assert monde.github.supprimees == [BRANCHE]
+    assert f"branche poussée : {BRANCHE}-2" in tache.resume_blocage
+
+
+async def test_nouvelle_tentative_garde_les_branches_avec_pr(monde):
+    monde.lanceur.codes = {CIBLES: [1, 0, 1]}
+    monde.llm.reponses = [*TESTS_OK, *CODE_OK, verdict("ok")] * 2
+    await monde.lancer()
+    await _remettre_prete(monde)
+    await monde.lancer()
+    assert monde.github.supprimees == []
+
+
+async def test_suppression_de_branche_impossible_ne_bloque_pas(monde):
+    await _lancer_bloquee(monde)
+    await _remettre_prete(monde)
+
+    async def casse(*a):
+        raise ErreurGitHub("GitHub 500")
+
+    monde.github.supprimer_branche = casse
+    pid = await _lancer_bloquee(monde)
+    _ex, tache, _pipeline = await monde.etat(pid)
+    assert f"branche poussée : {BRANCHE}-2" in tache.resume_blocage
+
+
 async def test_erreur_github_bloque(monde):
     monde.lanceur.codes = {CIBLES: [1]}
 

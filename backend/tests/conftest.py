@@ -467,6 +467,7 @@ class FauxGitHub:
     - `commentaires` : liste de (numéro, texte) ;
     - `lus` : numéro de PR -> commentaires lus (les trois lectures filtrent par `type`) ;
     - `reponses` : liste de (numéro, commentaire_id, texte) ;
+    - `supprimees` : branches supprimées, dans l'ordre ;
     - `erreur` : si renseignée, toute méthode lève cette ErreurGitHub.
     """
 
@@ -478,6 +479,7 @@ class FauxGitHub:
         self.commentaires: list[tuple[int, str]] = []
         self.lus: dict[int, list[CommentaireGitHub]] = {}
         self.reponses: list[tuple[int, int, str]] = []
+        self.supprimees: list[str] = []
         self.erreur: Exception | None = None
 
     def _verifier(self):
@@ -515,6 +517,10 @@ class FauxGitHub:
     async def fermer_pr(self, depot, numero) -> None:
         self._verifier()
         self.etats[numero] = "fermee"
+
+    async def supprimer_branche(self, depot, branche) -> None:
+        self._verifier()
+        self.supprimees.append(branche)
 
     def _lus(self, numero, type_) -> list[CommentaireGitHub]:
         self._verifier()

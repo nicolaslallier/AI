@@ -117,6 +117,8 @@ class GitHubApp:
             raise ErreurGitHub(
                 f"GitHub {r.status_code} sur {methode} {chemin}{_raison(r)}", r.status_code
             )
+        if r.status_code == 204:  # No Content (DELETE)
+            return None
         try:
             return r.json()
         except ValueError:
@@ -182,6 +184,14 @@ class GitHubApp:
 
     async def fermer_pr(self, depot: str, numero: int) -> None:
         await self._depot("PATCH", depot, f"/pulls/{int(numero)}", {"state": "closed"})
+
+    async def supprimer_branche(self, depot: str, branche: str) -> None:
+        """Une branche déjà absente (404, ou 422 « Reference does not exist ») n'est pas une erreur."""
+        try:
+            await self._depot("DELETE", depot, f"/git/refs/heads/{quote(branche, safe='/')}")
+        except ErreurGitHub as e:
+            if e.statut not in (404, 422):
+                raise
 
     async def _pages(self, depot: str, chemin: str) -> list[Any]:
         """Toutes les pages d'une liste : 100 par page, 10 pages au plus."""

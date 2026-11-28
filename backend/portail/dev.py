@@ -633,6 +633,8 @@ class Orchestrateur:
             raise _Blocage("PR fusionnée ou fermée")
         if not await self._github.branche_protegee(ctx.depot, ctx.ex.base):
             raise _Blocage("branche par défaut non protégée")
+        if not reprise:
+            await self._supprimer_tentatives_sans_pr(ctx)
         jeton = await self._github.jeton(ctx.depot)
         champs = {}
         if reprise:  # la branche telle quelle sur GitHub (commits de Nicolas compris), + la base
@@ -654,6 +656,31 @@ class Orchestrateur:
             # délai dépassé : inconnu, pas « déjà rouge » — la vérification reste bloquante
             champs["tests_base_ok"] = None if suite.delai_depasse else suite.code == 0
         return await self._transition(ctx, suivante, base_sha=sha, **champs)
+
+    async def _supprimer_tentatives_sans_pr(self, ctx: _Ctx) -> None:
+        """Les branches poussées par les tentatives bloquées ne servent plus : la nouvelle
+        tentative repart de la base. Celles d'une PR restent (fermées par `_pr`).
+        Au mieux : un échec n'arrête pas la tâche ; jamais de nom de branche au journal."""
+        avec_pr = select(ExecutionDev.branche).where(
+            ExecutionDev.tache_id == ctx.tache.id, ExecutionDev.pr_numero.is_not(None)
+        )
+        async with self._sessions() as s:
+            branches = (
+                await s.scalars(
+                    select(ExecutionDev.branche)
+                    .where(
+                        ExecutionDev.tache_id == ctx.tache.id,
+                        ExecutionDev.branche != ctx.ex.branche,
+                        ExecutionDev.branche.not_in(avec_pr),
+                    )
+                    .distinct()
+                    .order_by(ExecutionDev.branche)
+                )
+            ).all()
+        for b in branches:
+            await self._au_mieux(
+                "suppression d'une ancienne branche", self._github.supprimer_branche(ctx.depot, b)
+            )
 
     async def _tri(self, ctx: _Ctx) -> str:
         pris = await self._commentaires(ctx)
