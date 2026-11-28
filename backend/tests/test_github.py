@@ -222,6 +222,32 @@ async def test_commenter_et_fermer():
     ]
 
 
+async def test_supprimer_branche():
+    vus = []
+
+    def rep(req):
+        vus.append((req.method, req.url.raw_path.decode()))
+        return httpx.Response(204)
+
+    app = _app_repo(rep)
+    await app.supprimer_branche("a/b", "portail/tache-2-theme-3")
+    assert vus == [("DELETE", "/repos/a/b/git/refs/heads/portail/tache-2-theme-3")]
+
+
+@pytest.mark.parametrize("statut", [404, 422])
+async def test_supprimer_branche_deja_absente_ignore(statut):
+    app = _app_repo(
+        lambda req: httpx.Response(statut, json={"message": "Reference does not exist"})
+    )
+    await app.supprimer_branche("a/b", "portail/tache-2-theme-3")
+
+
+async def test_supprimer_branche_erreur_serveur():
+    app = _app_repo(lambda req: httpx.Response(500, json={}))
+    with pytest.raises(ErreurGitHub):
+        await app.supprimer_branche("a/b", "portail/tache-2-theme-3")
+
+
 def test_cle_base64_invalide_erreur_claire():
     with pytest.raises(ErreurGitHub, match="clé"):
         GitHubApp("1", "pas du base64 !!")
