@@ -380,6 +380,16 @@ class CarteDoc(Base):
     maj_le: Mapped[datetime] = _horodatage(onupdate=func.now())
 
 
+class Theme(Base):
+    """Modèle de thème (clair/sombre). La table ne contient qu'une seule ligne."""
+
+    __tablename__ = "theme"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nom: Mapped[str] = mapped_column(String(50), default="clair", server_default="clair")
+    maj_le: Mapped[datetime] = _horodatage()
+
+
 def creer_moteur(url: str) -> AsyncEngine:
     return create_async_engine(url)
 
