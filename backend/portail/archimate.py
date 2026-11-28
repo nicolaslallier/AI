@@ -24,15 +24,25 @@ def _cle(*noms: str):
     return Field(validation_alias=AliasChoices(*noms))
 
 
+def _forme(v: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", v.lower())
+
+
+def _canonique(connus: frozenset[str]):
+    """Ramène « association » ou « Business Actor » à l'orthographe ArchiMate ; inconnu : inchangé."""
+    table = {_forme(t): t for t in connus}
+    return BeforeValidator(lambda v: table.get(_forme(v), v) if isinstance(v, str) else v)
+
+
 class Element(BaseModel):
     id: str = _cle("id", "identifiant")
-    type: str
+    type: Annotated[str, _canonique(ELEMENTS)]
     nom: str = _cle("nom", "name", "libelle", "libellé")
     description: Texte = ""
 
 
 class Relation(BaseModel):
-    type: str
+    type: Annotated[str, _canonique(RELATIONS)]
     source: str
     cible: str = _cle("cible", "target")
     nom: Texte = Field(default="", validation_alias=AliasChoices("nom", "name"))
