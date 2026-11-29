@@ -2,6 +2,9 @@
 
 import copy
 import re
+import unicodedata
+from collections.abc import Collection, Mapping
+from itertools import pairwise
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -81,11 +84,15 @@ def schema_propositions(modifiables: list[int]) -> dict:
 
 
 def lire_propositions(
-    texte: str, taches: dict[int, str | None], ecarter: bool = False
+    texte: str,
+    taches: dict[int, str | None],
+    ecarter: bool = False,
+    precedentes: Collection[str] = (),
 ) -> list[PropositionLue]:
     """`taches` : chaque tâche du projet → raison de non-modification, ou None.
     `ecarter` : une cible non modifiable ne bloque que si rien d'autre ne reste ;
-    `enregistrer_propositions` l'écarte ensuite."""
+    `enregistrer_propositions` l'écarte ensuite.
+    `precedentes` : clés des morceaux précédents, citables dans `depend_de`, pas réutilisables."""
     try:
         lues = _Reponse.model_validate_json(texte).propositions
     except ValidationError as e:
@@ -94,6 +101,8 @@ def lire_propositions(
     cles = [p.cle for p in lues if isinstance(p, Nouvelle)]
     if doubles := sorted({c for c in cles if cles.count(c) > 1}):
         raise ValueError(f"clé en double : {', '.join(doubles)}")
+    if reprises := sorted({c for c in cles if c in precedentes}):
+        raise ValueError(f"clé déjà utilisée par un morceau précédent : {', '.join(reprises)}")
     refus = {}
     for p in lues:
         if not isinstance(p, Nouvelle):
@@ -110,7 +119,7 @@ def lire_propositions(
         for d in getattr(p, "depend_de", []):
             if d == nom:
                 raise ValueError(f"{nom} dépend d'elle-même")
-            if d in cles:
+            if d in cles or d in precedentes:
                 continue
             if (m := _REF.fullmatch(d)) and int(m[1]) in taches:
                 continue
@@ -118,6 +127,114 @@ def lire_propositions(
                 raise ValueError(f"{nom} : la tâche {d} n'existe pas dans le projet")
             raise ValueError(f"{nom} : dépendance inconnue « {d} »")
     return lues
+
+
+# --- découpage du plan : un appel au modèle par morceau d'étapes -----------------------
+
+ETAPES_PAR_APPEL = 3  # au-delà, un gros plan dépassait le délai LiteLLM (408) en un seul appel
+DEJA_CIBLEE = "tâche déjà modifiée ou retirée par un morceau précédent"
+_TITRE = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+_CLOTURE = re.compile(r"^\s*(```|~~~)")
+_NUMERO = re.compile(r"^( *)\d+[.)]\s+\S")
+_PUCE = re.compile(r"^( *)[-*+]\s+\S")
+
+
+def _sans_accents(texte: str) -> str:
+    return unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
+
+
+def _titres(lignes: list[str]) -> list[tuple[int, str] | None]:
+    """Par ligne : (niveau, texte) si c'est un titre hors bloc de code, sinon None."""
+    sortie, dans_code = [], False
+    for ligne in lignes:
+        if _CLOTURE.match(ligne):
+            dans_code = not dans_code
+            sortie.append(None)
+            continue
+        m = None if dans_code else _TITRE.match(ligne)
+        sortie.append((len(m[1]), m[2]) if m else None)
+    return sortie
+
+
+def _decouper(lignes: list[str], debuts: list[int]) -> list[str]:
+    bornes = debuts + [len(lignes)]
+    return [
+        "\n".join(lignes[a:b]).rstrip()
+        for a, b in pairwise(bornes)
+        if "\n".join(lignes[a:b]).strip()
+    ]
+
+
+def extraire_etapes(plan: str) -> list[str]:
+    """Les étapes de la section « Étapes » du plan : sous-titres, sinon items numérotés
+    de premier niveau, sinon puces de premier niveau. Liste vide si rien d'exploitable."""
+    lignes = plan.splitlines()
+    titres = _titres(lignes)
+    debut = next(
+        (
+            i
+            for i, t in enumerate(titres)
+            if t and re.sub(r"^[\W\d_]+", "", _sans_accents(t[1])).startswith("etapes")
+        ),
+        None,
+    )
+    if debut is None:
+        return []
+    niveau = titres[debut][0]
+    fin = next(
+        (i for i in range(debut + 1, len(lignes)) if titres[i] and titres[i][0] <= niveau),
+        len(lignes),
+    )
+    section, marques = lignes[debut + 1 : fin], titres[debut + 1 : fin]
+    if sous := [t[0] for t in marques if t]:
+        haut = min(sous)
+        return _decouper(section, [i for i, t in enumerate(marques) if t and t[0] == haut])
+    dans_code, numeros, puces = False, [], []
+    for i, ligne in enumerate(section):
+        if _CLOTURE.match(ligne):
+            dans_code = not dans_code
+            continue
+        if dans_code:
+            continue
+        if m := _NUMERO.match(ligne):
+            numeros.append((len(m[1]), i))
+        elif m := _PUCE.match(ligne):
+            puces.append((len(m[1]), i))
+    items = numeros or puces  # premier niveau : l'indentation la plus faible
+    marge = min((r for r, _ in items), default=0)
+    return _decouper(section, [i for r, i in items if r == marge])
+
+
+def grouper_etapes(etapes: list[str], taille: int = ETAPES_PAR_APPEL) -> list[list[str]]:
+    return [etapes[i : i + taille] for i in range(0, len(etapes), taille)]
+
+
+def consigne_morceau(
+    rang: int,
+    total: int,
+    etapes: list[str],
+    precedentes: Mapping[str, str],
+    cibles: Collection[int],
+) -> str:
+    """Message ajouté après la consigne de l'agent : les étapes de ce morceau seulement."""
+    texte = (
+        f"Le plan est traité par morceaux : voici le morceau {rang}/{total}. Propose les tâches "
+        "pour ces étapes du plan seulement ; les autres étapes sont traitées à part.\n\n"
+        + "\n\n".join(etapes)
+    )
+    if precedentes:
+        texte += (
+            "\n\nTâches déjà proposées pour les morceaux précédents : ne les propose pas de "
+            'nouveau et ne réutilise pas leurs clés ; "depend_de" peut les citer par leur clé.\n'
+            + "\n".join(f"- {c} : {t}" for c, t in precedentes.items())
+        )
+    if cibles:
+        texte += (
+            "\n\nTâches existantes déjà modifiées ou retirées par un morceau précédent : "
+            + ", ".join(f"T{i}" for i in sorted(cibles))
+            + ". Ne les propose plus en modification ni en retrait."
+        )
+    return texte
 
 
 async def _verrouiller_projet(session: AsyncSession, projet_id: int) -> None:

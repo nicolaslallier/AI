@@ -103,10 +103,10 @@ async def _tache_agent(sessions, pid, titre="Existante") -> int:
         return t.id
 
 
-async def _lancer(client, sessions, faux_llm, *reponses, pid=None):
+async def _lancer(client, sessions, faux_llm, *reponses, pid=None, plan="# Plan"):
     """Plan streamé puis validé : l'étape de tâches démarre seule avec `reponses`."""
     pid = pid or await _projet(sessions)
-    faux_llm.morceaux = ["# Plan"]
+    faux_llm.morceaux = [plan]
     faux_llm.reponses = [{"content": r} for r in reponses]
     pipeline_id, eid = await _planifier(client, pid)
     r = await client.post(f"/api/etapes/{eid}/valider")
