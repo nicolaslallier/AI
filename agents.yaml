@@ -4,6 +4,7 @@ agents:
     description: Discute avec Nicolas pour écrire la spec d'un projet.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768 # à ajuster au contexte réel du modèle dans LiteLLM
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
     outils: [lister, lire, chercher] # utilisés seulement si le projet a un dépôt
     prompt_systeme: |
@@ -20,6 +21,7 @@ agents:
     description: Répond aux questions de Nicolas, en dehors de tout projet.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
     outils:
       - lister_projets
@@ -53,6 +55,7 @@ agents:
     description: Lit le dépôt et rédige le plan d'implémentation à partir de la spec.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
     produit: plan
     auto: true
@@ -74,6 +77,7 @@ agents:
     description: Découpe le plan validé en tâches, créées directement dans le kanban.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     produit: taches
     auto: true
@@ -98,6 +102,7 @@ agents:
     description: Écrit les tests d'une tâche, avant le code.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     reflexion: false
     produit: travail
@@ -124,6 +129,7 @@ agents:
     description: Écrit le code qui fait passer les tests d'une tâche.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     reflexion: false
     produit: travail
@@ -142,6 +148,7 @@ agents:
     description: Relit le diff d'une tâche et rend un verdict.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     reflexion: false
     produit: verdict
@@ -162,6 +169,7 @@ agents:
     description: Donne un avis d'architecte sur une spec ou un plan.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
     outils: [lister, lire, chercher]
     prompt_systeme: |
@@ -177,6 +185,7 @@ agents:
     modele: qwen3.6:35b-a3b
     modele_si_meme: gemma4:26b-a4b-it-qat
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
     produit: verdict
     role: revue
@@ -197,6 +206,7 @@ agents:
     description: Contrôle la sécurité du diff d'une tâche.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     produit: verdict
     role: revue
@@ -214,6 +224,7 @@ agents:
     description: Met à jour la documentation d'une tâche.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     produit: travail
     role: doc
@@ -229,6 +240,7 @@ agents:
     description: Documente une application (README, architecture, API, guides, ADR, runbooks…).
     modele: gemma4:26b-a4b-it-qat
     contexte_max: 32768 # à ajuster au contexte réel du modèle dans LiteLLM
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     reflexion: false
     produit: travail
@@ -257,6 +269,7 @@ agents:
     description: Relit un document de l'usine de doc et rend un verdict.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     reflexion: false
     produit: verdict
@@ -277,6 +290,7 @@ agents:
     description: Chef de projet, fait le point avec Nicolas sur l'avancement.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
     outils:
       - lister_projets
@@ -296,6 +310,7 @@ agents:
     description: Trie les commentaires de Nicolas sur une PR avant une reprise.
     modele: qwen3.6:35b-a3b
     contexte_max: 32768
+    sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
     produit: verdict
     role: revue

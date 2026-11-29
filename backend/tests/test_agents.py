@@ -98,6 +98,15 @@ def test_agents_yaml_du_depot_est_valide():
         "documentaliste",
     ]
     assert cat.avis == {"spec": ["challenger"], "plan": ["architecte", "challenger"]}
+
+
+def test_agents_du_depot_bornent_leur_sortie():
+    # Sans max_tokens, Ollama génère sans fin quand le modèle s'emballe : l'appel tombe sur le
+    # délai de LiteLLM sur les deux Macs (408) et la tâche se bloque.
+    racine = Path(__file__).resolve().parents[2]
+    cat = charger_catalogue(racine / "agents.yaml")
+    sans_borne = [nom for nom, agent in cat.agents.items() if agent.sortie_max is None]
+    assert sans_borne == []
     assert "pm" not in cat.pipelines
     a = cat.agents
     assert (a["tests"].produit, a["tests"].role, a["tests"].tours_max) == ("travail", "tests", 40)
@@ -558,7 +567,6 @@ def test_agents_yaml_sortie_max_et_temperature_du_bureau_d_architectes():
         assert a.sortie_max == 16000
         if a.modele in ("cloud-openai", "cloud-anthropic"):
             assert a.temperature is None, nom
-    assert cat.agents["orchestrateur"].sortie_max is None
 
 
 def test_agents_yaml_reflexion_coupee_pour_les_agents_de_dev():
