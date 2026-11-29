@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -43,9 +43,14 @@ from portail.moteur import (
 )
 from portail.outils import OutilsDepot, apercu
 from portail.propositions import (
+    DEJA_CIBLEE,
+    Nouvelle,
     PropositionLue,
     _raison,
+    consigne_morceau,
     enregistrer_propositions,
+    extraire_etapes,
+    grouper_etapes,
     lire_propositions,
     plan_du_pipeline,
     schema_propositions,
@@ -367,7 +372,11 @@ class ServiceChat:
         return visible, resultat.limite_atteinte
 
     async def _proposer(
-        self, agent: Agent, demande: list[dict], taches: dict[int, str | None]
+        self,
+        agent: Agent,
+        demande: list[dict],
+        taches: dict[int, str | None],
+        precedentes: Collection[str] = (),
     ) -> list[PropositionLue]:
         """Réponse JSON de l'agent de tâches ; une seule relance si elle est invalide."""
         format_ = {
@@ -380,7 +389,9 @@ class ServiceChat:
         for essai in range(2):
             texte = (await completer(self._llm, self._missions, agent, demande, format_)).strip()
             try:
-                return lire_propositions(texte, taches, ecarter=bool(essai))
+                return lire_propositions(
+                    texte, taches, ecarter=bool(essai), precedentes=precedentes
+                )
             except ValueError as e:
                 if essai:
                     raise ValueError(f"propositions invalides : {e}") from None
@@ -391,6 +402,45 @@ class ServiceChat:
                         "content": f"Réponse invalide : {e}. Renvoie uniquement le JSON corrigé.",
                     },
                 ]
+
+    async def _proposer_par_morceaux(
+        self,
+        etape_id: int,
+        agent: Agent,
+        demande: list[dict],
+        taches: dict[int, str | None],
+        plan: str,
+    ) -> list[PropositionLue]:
+        """Un appel par morceau d'étapes du plan (un seul appel géant dépassait le délai
+        LiteLLM) ; un plan de peu d'étapes, ou sans étapes lisibles, garde un seul appel."""
+        morceaux = grouper_etapes(extraire_etapes(plan))
+        if len(morceaux) < 2:
+            return await self._proposer(agent, demande, taches)
+        lues: list[PropositionLue] = []
+        cles: dict[str, str] = {}  # clé → titre, des morceaux précédents
+        cibles: set[int] = set()  # tâches existantes déjà modifiées ou retirées
+        for rang, etapes in enumerate(morceaux, 1):
+            libelle = f"morceau {rang}/{len(morceaux)}"
+            self.diffuseur.publier(
+                etape_id, {"type": "outil", "libelle": f"propositions : {libelle}"}
+            )
+            raisons = {t: r or (DEJA_CIBLEE if t in cibles else None) for t, r in taches.items()}
+            consigne = consigne_morceau(rang, len(morceaux), etapes, cles, cibles)
+            try:
+                recues = await self._proposer(
+                    agent, demande + [{"role": "user", "content": consigne}], raisons, cles
+                )
+            except ValueError as e:
+                raise ValueError(f"{e} ({libelle})") from None
+            for p in recues:
+                if isinstance(p, Nouvelle):
+                    cles[p.cle] = p.titre
+                elif p.tache_id in cibles:  # gardée par la relance (ecarter) : doublon écarté
+                    continue
+                else:
+                    cibles.add(p.tache_id)
+                lues.append(p)
+        return lues
 
     async def _enregistrer(
         self, s: AsyncSession, etape: Etape, agent: Agent, lues: list[PropositionLue]
@@ -448,11 +498,14 @@ class ServiceChat:
                     t.id: _raison(t, projet.id)
                     for t in await s.scalars(select(Tache).where(Tache.projet_id == projet.id))
                 }
+                plan = await plan_du_pipeline(s, etape.pipeline_id) if action == "taches" else None
             limite, visible, suivante, a_relire = False, "", None, None
             erreur = None
             for essai in range(2):  # un produit d'architecture au bloc invalide : une relance
                 if action == "taches":
-                    lues = await self._proposer(agent, demande, cles)
+                    lues = await self._proposer_par_morceaux(
+                        etape_id, agent, demande, cles, plan.contenu if plan else ""
+                    )
                 elif arbre is None:
                     visible = await self._streamer(etape_id, agent, demande)
                 else:
