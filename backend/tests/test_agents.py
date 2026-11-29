@@ -126,7 +126,11 @@ def test_agents_du_depot_bornent_leur_sortie():
         a["architecte"].outils == ["lister", "lire", "chercher"] and a["architecte"].consigne_avis
     )
     c = a["challenger"]
-    assert (c.produit, c.role, c.modele) == ("verdict", "revue", "mlx-community/Qwen3.6-35B-A3B-4bit")
+    assert (c.produit, c.role, c.modele) == (
+        "verdict",
+        "revue",
+        "mlx-community/Qwen3.6-35B-A3B-4bit",
+    )
     assert c.modele_si_meme is None  # un seul modèle : plus de bascule
     assert c.outils == ["lister", "lire", "chercher"] and c.consigne_avis
     s = a["securite"]
@@ -136,7 +140,11 @@ def test_agents_du_depot_bornent_leur_sortie():
     assert (d.produit, d.role) == ("travail", "doc")
     assert d.outils == ["lister", "lire", "chercher", "ecrire", "supprimer"]
     doc2 = a["documentaliste"]
-    assert (doc2.produit, doc2.role, doc2.modele) == ("travail", "doc", "mlx-community/Qwen3.6-35B-A3B-4bit")
+    assert (doc2.produit, doc2.role, doc2.modele) == (
+        "travail",
+        "doc",
+        "mlx-community/Qwen3.6-35B-A3B-4bit",
+    )
     assert doc2.outils == ["lister", "lire", "chercher", "ecrire", "supprimer"]
     assert doc2.tours_max <= 30 and "à confirmer" in doc2.prompt_systeme
     pm = a["pm"]
