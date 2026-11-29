@@ -1,8 +1,8 @@
-modeles_permis: [qwen3.6:35b-a3b, gemma4:26b-a4b-it-qat, cloud-anthropic, cloud-openai, cloud-gemini]
+modeles_permis: [mlx-community/Qwen3.6-35B-A3B-4bit]
 agents:
   spec:
     description: Discute avec Nicolas pour écrire la spec d'un projet.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768 # à ajuster au contexte réel du modèle dans LiteLLM
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
@@ -19,7 +19,7 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   orchestrateur:
     description: Répond aux questions de Nicolas, en dehors de tout projet.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
@@ -53,7 +53,7 @@ agents:
       Pour démarrer une tâche de développement, propose de la déplacer vers « prete ».
   plan:
     description: Lit le dépôt et rédige le plan d'implémentation à partir de la spec.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
@@ -75,7 +75,7 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   taches:
     description: Découpe le plan validé en tâches, créées directement dans le kanban.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -100,7 +100,7 @@ agents:
       rend la réponse invalide.
   tests:
     description: Écrit les tests d'une tâche, avant le code.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -127,7 +127,7 @@ agents:
       Termine par un court résumé des tests écrits.
   code:
     description: Écrit le code qui fait passer les tests d'une tâche.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -146,7 +146,7 @@ agents:
       Termine par un court résumé des changements.
   revue:
     description: Relit le diff d'une tâche et rend un verdict.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -167,7 +167,7 @@ agents:
       Les notes sont des observations qui ne bloquent jamais (facultatives).
   architecte:
     description: Donne un avis d'architecte sur une spec ou un plan.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
@@ -182,8 +182,7 @@ agents:
       Réponds uniquement avec l'avis, sans préambule.
   challenger:
     description: Conteste le travail ou le document avec un regard indépendant.
-    modele: qwen3.6:35b-a3b
-    modele_si_meme: gemma4:26b-a4b-it-qat
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
@@ -204,7 +203,7 @@ agents:
       Réponds uniquement avec l'avis, sans préambule.
   securite:
     description: Contrôle la sécurité du diff d'une tâche.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -222,7 +221,7 @@ agents:
       - notes : observations qui ne bloquent jamais.
   doc:
     description: Met à jour la documentation d'une tâche.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -238,7 +237,7 @@ agents:
       Termine par un court résumé des changements.
   documentaliste:
     description: Documente une application (README, architecture, API, guides, ADR, runbooks…).
-    modele: gemma4:26b-a4b-it-qat
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768 # à ajuster au contexte réel du modèle dans LiteLLM
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -267,7 +266,7 @@ agents:
       Sans outil d'écriture, ta réponse finale est le document complet en markdown.
   relecteur-doc:
     description: Relit un document de l'usine de doc et rend un verdict.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -288,7 +287,7 @@ agents:
       - notes : observations qui ne bloquent jamais.
   pm:
     description: Chef de projet, fait le point avec Nicolas sur l'avancement.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.3
@@ -308,7 +307,7 @@ agents:
       Tu n'as que des outils de lecture : tu ne modifies rien.
   tri:
     description: Trie les commentaires de Nicolas sur une PR avant une reprise.
-    modele: qwen3.6:35b-a3b
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
     contexte_max: 32768
     sortie_max: 16000 # coupe une génération qui s'emballe avant le délai LiteLLM (400 s)
     temperature: 0.2
@@ -332,8 +331,8 @@ agents:
       {"commentaires": [{"id": 1, "categorie": "tests" | "code" | "doc" | "reponse", "consigne": "..."}]}
   archi-entreprise:
     description: Reçoit une vision et la discute avec Nicolas jusqu'à une vision d'architecture claire.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: vision
     prefixe: mot-
@@ -378,8 +377,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-affaires:
     description: Rédige le volet affaires (TOGAF, phase B) de l'architecture.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: volet
     auto: true
@@ -441,8 +440,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-donnees:
     description: Rédige le volet données (TOGAF, phase C) de l'architecture.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: volet
     auto: true
@@ -507,8 +506,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-applicatif:
     description: Rédige le volet applicatif (TOGAF, phase C) de l'architecture.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: volet
     auto: true
@@ -573,8 +572,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-techno:
     description: Rédige le volet technologique (TOGAF, phase D) de l'architecture.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: volet
     auto: true
@@ -639,8 +638,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-securite:
     description: Rédige le volet sécurité, transversal, de l'architecture.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: volet
     auto: true
@@ -712,8 +711,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-solution:
     description: Rédige le volet solution (TOGAF, phases E et F), avec options, lots de travail et plateaux.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: volet
     auto: true
@@ -786,8 +785,8 @@ agents:
       Réponds uniquement avec le document, sans préambule ni commentaire.
   archi-entreprise-synthese:
     description: Assemble le document d'architecture, avec registres, arbitrages et modèle fusionné.
-    modele: cloud-openai
-    contexte_max: 200000
+    modele: mlx-community/Qwen3.6-35B-A3B-4bit
+    contexte_max: 32768
     sortie_max: 16000
     produit: architecture
     auto: true

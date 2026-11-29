@@ -126,8 +126,12 @@ def test_agents_du_depot_bornent_leur_sortie():
         a["architecte"].outils == ["lister", "lire", "chercher"] and a["architecte"].consigne_avis
     )
     c = a["challenger"]
-    assert (c.produit, c.role, c.modele) == ("verdict", "revue", "qwen3.6:35b-a3b")
-    assert c.modele_si_meme == "gemma4:26b-a4b-it-qat"
+    assert (c.produit, c.role, c.modele) == (
+        "verdict",
+        "revue",
+        "mlx-community/Qwen3.6-35B-A3B-4bit",
+    )
+    assert c.modele_si_meme is None  # un seul modèle : plus de bascule
     assert c.outils == ["lister", "lire", "chercher"] and c.consigne_avis
     s = a["securite"]
     assert (s.produit, s.role) == ("verdict", "revue")
@@ -136,7 +140,11 @@ def test_agents_du_depot_bornent_leur_sortie():
     assert (d.produit, d.role) == ("travail", "doc")
     assert d.outils == ["lister", "lire", "chercher", "ecrire", "supprimer"]
     doc2 = a["documentaliste"]
-    assert (doc2.produit, doc2.role, doc2.modele) == ("travail", "doc", "gemma4:26b-a4b-it-qat")
+    assert (doc2.produit, doc2.role, doc2.modele) == (
+        "travail",
+        "doc",
+        "mlx-community/Qwen3.6-35B-A3B-4bit",
+    )
     assert doc2.outils == ["lister", "lire", "chercher", "ecrire", "supprimer"]
     assert doc2.tours_max <= 30 and "à confirmer" in doc2.prompt_systeme
     pm = a["pm"]
@@ -537,9 +545,9 @@ def test_agents_yaml_reel_bureau_d_architectes():
         "sol-",
         "ent-",
     ]
-    locaux = {"qwen3.8:27b-mlx", "gemma4:26b-a4b-it-qat", "qwen3.6:35b-a3b"}
+    assert cat.modeles_permis == ["mlx-community/Qwen3.6-35B-A3B-4bit"]
     for nom, a in cat.agents.items():
-        assert nom.startswith("archi-") or a.modele in locaux, nom
+        assert a.modele == "mlx-community/Qwen3.6-35B-A3B-4bit", nom
     for a in cat.pipelines["architecture"][1:]:
         assert "Règles communes du bureau d'architectes" in cat.agents[a].prompt_systeme
     volets = cat.pipelines["architecture"][1:7]
@@ -553,7 +561,7 @@ def test_agents_yaml_reel_bureau_d_architectes():
     ]
     assert cat.agents["archi-entreprise-synthese"].outils == []
     for a in cat.pipelines["architecture"]:
-        assert cat.agents[a].modele == "cloud-openai", a
+        assert cat.agents[a].modele == "mlx-community/Qwen3.6-35B-A3B-4bit", a
     synthese = cat.agents["archi-entreprise-synthese"].consigne_redaction
     assert "Ne recopie pas les éléments des volets" in synthese
     assert "le modèle complet, fusionné" not in synthese
