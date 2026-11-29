@@ -1,9 +1,10 @@
 import ipaddress
 import re
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Reglages(BaseSettings):
@@ -63,6 +64,20 @@ class Reglages(BaseSettings):
     s3_secret_key: str = ""  # PORTAIL_S3_SECRET_KEY ; vide : coffre Obsidian éteint
     coffre_prefixe: str = ""  # PORTAIL_COFFRE_PREFIXE = ORGANIZER_VAULT_PREFIX d'Infra
     deploye_le: int = 0  # PORTAIL_DEPLOYE_LE : secondes Unix du déploiement
+    # PORTAIL_ADMIN_EMAILS : courriels des admins, séparés par des virgules ; vide : aucun admin
+    # (sauf en mode local, voir est_admin)
+    admin_emails: Annotated[list[str], NoDecode] = []
+
+    @field_validator("admin_emails", mode="before")
+    @classmethod
+    def _admin_emails(cls, v: object) -> object:
+        if isinstance(v, str):
+            return [c.strip() for c in v.split(",") if c.strip()]
+        return v
+
+    def est_admin(self, email: str) -> bool:
+        """En mode local (exiger_utilisateur faux), tout le monde est admin."""
+        return not self.exiger_utilisateur or email in self.admin_emails
 
     @field_validator("reseau_agents")
     @classmethod

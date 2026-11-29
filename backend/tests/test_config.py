@@ -1,4 +1,3 @@
-import os
 from pytest import MonkeyPatch
 
 
