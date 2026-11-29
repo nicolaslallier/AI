@@ -34,69 +34,22 @@ Le workflow `.github/workflows/deploy.yml` construit les images `ghcr.io/nicolas
     - installer l'application Renovate sur le dépôt.
     - remplacer `PORTAIL_LITELLM_CLE` dans OpenBao par une clé LiteLLM limitée aux modèles de `modeles_permis` (`agents.yaml`), jamais la clé maîtresse.
 
-## Agents et pipelines
+## Gestion des thèmes (vue `/reglages`)
 
-Schéma généré depuis `agents.yaml` ; après un changement, lancer `cd backend && uv run python -m portail.schema_pipelines`.
+La vue **Reglages** (`/reglages`, composant `frontend/src/views/ReglagesView.vue`) permet à l'utilisateur de choisir parmi quatre thèmes visuels : **Clair**, **Sombre**, **High contrast** et **Océan**.
 
-Une tâche du kanban cochée « Documentation seulement » (champ `doc` de l'API des tâches) passe par le pipeline `dev` sans tests ni code : une fois *Prête*, seul l'agent de doc (`documentaliste`) tourne, sur la consigne de la tâche, puis le portail ouvre la PR. Sans changement de doc, la tâche est bloquée.
-
-La page Bureau (`/bureau`) montre en direct l'état de chaque agent, rangé comme ce schéma.
-
-<!-- schema-pipelines:debut -->
-```mermaid
-flowchart LR
-  subgraph g0["spec"]
-    g0_spec["spec"]
-  end
-  subgraph g1["planification"]
-    g1_plan["plan"]
-    g1_taches["taches"]
-    g1_plan --> g1_taches
-  end
-  subgraph g2["dev"]
-    g2_tests["tests"]
-    g2_code["code"]
-    g2_revue["revue"]
-    g2_challenger["challenger"]
-    g2_securite["securite"]
-    g2_documentaliste["documentaliste"]
-    g2_tests --> g2_code
-    g2_code --> g2_revue
-    g2_revue --> g2_challenger
-    g2_challenger --> g2_securite
-    g2_securite --> g2_documentaliste
-  end
-  subgraph g3["doc"]
-    g3_documentaliste["documentaliste"]
-    g3_relecteur_doc["relecteur-doc"]
-    g3_documentaliste --> g3_relecteur_doc
-  end
-  subgraph g4["architecture"]
-    g4_archi_entreprise["archi-entreprise"]
-    g4_archi_affaires["archi-affaires"]
-    g4_archi_donnees["archi-donnees"]
-    g4_archi_applicatif["archi-applicatif"]
-    g4_archi_techno["archi-techno"]
-    g4_archi_securite["archi-securite"]
-    g4_archi_solution["archi-solution"]
-    g4_archi_entreprise_synthese["archi-entreprise-synthese"]
-    g4_archi_entreprise --> g4_archi_affaires
-    g4_archi_affaires --> g4_archi_donnees
-    g4_archi_donnees --> g4_archi_applicatif
-    g4_archi_applicatif --> g4_archi_techno
-    g4_archi_techno --> g4_archi_securite
-    g4_archi_securite --> g4_archi_solution
-    g4_archi_solution --> g4_archi_entreprise_synthese
-  end
-  subgraph g5["hors pipeline"]
-    g5_orchestrateur["orchestrateur"]
-    g5_architecte["architecte"]
-    g5_doc["doc"]
-    g5_pm["pm"]
-    g5_tri["tri"]
-  end
-```
-<!-- schema-pipelines:fin -->
+- **Quatre cartes de thèmes** : chaque thème est présenté dans une carte avec un aperçu coloré (fond CSS `backgroundColor` correspondant à la couleur hexadécimale du thème), un titre (`h2`) et un bouton « Appliquer ».
+  - `clair` : `#ffffff` (blanc)
+  - `sombre` : `#1a1a2e` (bleu nuit)
+  - `high-contrast` : `#000000` (noir)
+  - `ocean` : `#006994` (bleu océan)
+- **Thème actif** : au chargement de la page, l'API `GET /api/theme` (`frontend/src/api.ts::lireTheme`) est appelée pour connaître le thème courant. Une fois connu, une balise `<span class="badge">Actif</span>` apparaît sur la carte du thème actif.
+- **Changement de thème** : cliquer sur « Appliquer » d'une carte appelle `PUT /api/theme` (`frontend/src/api.ts::changerTheme`) avec le nom du thème. En cas de succès, le badge « Actif » est mis à jour sur la nouvelle carte.
+- **Gestion des erreurs** :
+  - **403 (Forbidden)** : un message « Accès non autorisé » s'affiche dans un `<p class="erreur">`.
+  - **Autre erreur réseau** : un message « Erreur réseau : `<message>` » s'affiche.
+- **API frontend** : les fonctions `lireTheme()` et `changerTheme(nom)` sont définies dans [`frontend/src/api.ts`](frontend/src/api.ts). Elles retournent un objet `ThemeActuel` `{ nom: string, couleur: string }`.
+- **Tests** : les 6 cas de test sont dans [`frontend/src/views/ReglagesView.test.ts`](frontend/src/views/ReglagesView.test.ts) (vitest).
 
 ## Bureau d'architectes (pipeline `architecture`)
 
