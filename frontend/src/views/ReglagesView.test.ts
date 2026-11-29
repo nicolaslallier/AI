@@ -70,7 +70,9 @@ it('cliquer sur "Appliquer" appelle changerTheme(nom) et met à jour le badge', 
   // Cliquer sur le bouton de la carte "Océan"
   const carteOcean = [...racine.querySelectorAll('.carte')].find((c) => c.querySelector('h2')?.textContent?.includes('Océan'))
   const boutonOcean = carteOcean!.querySelector('button') as HTMLButtonElement
-  boutonOcean.click()
+  const promesse = boutonOcean.click()
+  await nextTick()
+  await promesse
   await nextTick()
 
   expect(changerTheme).toHaveBeenCalledWith('ocean')
@@ -91,7 +93,9 @@ it('en cas de 403, un message "Accès non autorisé" s\'affiche', async () => {
 
   const carteSombre = [...racine.querySelectorAll('.carte')].find((c) => c.querySelector('h2')?.textContent?.includes('Sombre'))
   const boutonSombre = carteSombre!.querySelector('button') as HTMLButtonElement
-  boutonSombre.click()
+  const promesse = boutonSombre.click()
+  await nextTick()
+  await promesse
   await nextTick()
 
   expect(racine.querySelector('.erreur')?.textContent).toBe('Accès non autorisé')
@@ -106,7 +110,9 @@ it('en cas d\'erreur réseau, un message d\'alerte s\'affiche', async () => {
 
   const carteSombre = [...racine.querySelectorAll('.carte')].find((c) => c.querySelector('h2')?.textContent?.includes('Sombre'))
   const boutonSombre = carteSombre!.querySelector('button') as HTMLButtonElement
-  boutonSombre.click()
+  const promesse = boutonSombre.click()
+  await nextTick()
+  await promesse
   await nextTick()
 
   expect(racine.querySelector('.erreur')?.textContent).toContain('Erreur réseau')
@@ -122,9 +128,9 @@ it('l\'aperçu de chaque carte utilise la couleur du thème', async () => {
 
   // Vérifier que les couleurs CSS sont bien appliquées
   const styles = apercus.map((a) => (a as HTMLElement).style.backgroundColor)
-  // Les couleurs doivent correspondre aux thèmes définis
-  expect(styles).toContain('#ffffff')
-  expect(styles).toContain('#1a1a2e')
-  expect(styles).toContain('#000000')
-  expect(styles).toContain('#006994')
+  // Les couleurs doivent correspondre aux thèmes définis (le navigateur convertit les hex en rgb)
+  expect(styles).toContain('rgb(255, 255, 255)')
+  expect(styles).toContain('rgb(26, 26, 46)')
+  expect(styles).toContain('rgb(0, 0, 0)')
+  expect(styles).toContain('rgb(0, 105, 148)')
 })
