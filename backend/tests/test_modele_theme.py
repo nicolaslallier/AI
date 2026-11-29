@@ -1,8 +1,6 @@
 """Tests pour le modèle Theme dans db.py."""
 
 from datetime import datetime
-from sqlalchemy import inspect, text
-from sqlalchemy.orm import Session
 
 from portail.db import Base, Theme
 
@@ -30,7 +28,6 @@ def test_modele_theme_colonne_nom_server_default_clair():
     col = Theme.__table__.columns["nom"]
     assert col.server_default is not None
     # Vérifier que la valeur par défaut est 'clair'
-    from sqlalchemy import literal
 
     val = col.server_default.arg
     assert str(val) == "clair"
@@ -58,10 +55,7 @@ def test_modele_theme_colonne_maj_le_type():
 
 
 def test_import_db_sans_erreur():
-    """L'import de db.py ne doit pas lever d'exception."""
-    try:
-        from portail import db  # noqa: F401
+    """L'import de db.py ne doit pas lever d'exception (une exception fait échouer le test)."""
+    from portail import db
 
-        assert True
-    except Exception as e:
-        raise AssertionError(f"L'import de db.py a levé une exception : {e}")
+    assert db.Theme is Theme
