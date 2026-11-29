@@ -31,9 +31,16 @@ def construire(
     return sortie
 
 
+# Prudent : du français et du code font ~3 caractères par jeton, pas 4. À // 4, l'élagage
+# (seuil 0,90) laissait passer des requêtes au-delà de la fenêtre du modèle (tâche 12,
+# pipeline 72 : ~29 k estimés pour ~36 k réels, fenêtre 32 768). Même ratio dans
+# `missions._jetons` et `agents/agent/src/boucle.rs::estimer`.
+CARACTERES_PAR_JETON = 3
+
+
 def estimer_jetons(messages: list[dict]) -> int:
     # content peut être None (message assistant qui n'a fait qu'appeler des outils)
-    return sum(len(m.get("content") or "") // 4 + 4 for m in messages)
+    return sum(len(m.get("content") or "") // CARACTERES_PAR_JETON + 4 for m in messages)
 
 
 RESULTAT_RETIRE = (

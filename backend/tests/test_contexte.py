@@ -49,7 +49,14 @@ def test_consigne_ajoutee_en_dernier():
 
 
 def test_estimer_jetons():
-    assert estimer_jetons([{"role": "user", "content": "x" * 40}]) == 14
+    assert estimer_jetons([{"role": "user", "content": "x" * 40}]) == 17
+
+
+def test_estimer_jetons_ne_sous_estime_pas_le_vrai_compte():
+    # tâche 12, pipeline 72 : à // 4, ~29 k jetons estimés valaient ~36 k réels pour le modèle
+    # (fenêtre 32 768) ; l'élagage arrivait trop tard et l'agent relisait le même fichier
+    texte = "x" * 108_000  # ~36 k jetons réels au ratio observé (~3 caractères par jeton)
+    assert estimer_jetons([{"role": "tool", "content": texte}]) >= 36_000
 
 
 @pytest.mark.parametrize(
@@ -60,7 +67,7 @@ def test_niveaux_jauge(ratio, niveau):
 
 
 def test_jauge():
-    j = jauge(_agent(100), [{"role": "user", "content": "x" * 280}])  # 74 jetons
+    j = jauge(_agent(100), [{"role": "user", "content": "x" * 210}])  # 74 jetons
     assert (j.utilises, j.max, j.ratio, j.niveau) == (74, 100, 0.74, "ok")
 
 

@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Literal
 
-from portail.contexte import estimer_jetons
+from portail.contexte import CARACTERES_PAR_JETON, estimer_jetons
 from portail.depots import ErreurDepot, git
 from portail.execution import ConfigExecution, correspond
 
@@ -482,7 +482,7 @@ def apercu(racine: Path, budget_jetons: int) -> str:
     for nom in noms:
         f = racine / nom
         if f.is_file() and not f.is_symlink():
-            octets, _ = _debut_fichier(f, budget_jetons * 4)
+            octets, _ = _debut_fichier(f, budget_jetons * CARACTERES_PAR_JETON)
             blocs.append((f"### {nom}", octets.decode(errors="replace")))
     texte = ""
     marqueur = "\n[… tronqué]"
@@ -492,8 +492,9 @@ def apercu(racine: Path, budget_jetons: int) -> str:
         if estimer_jetons([{"content": texte + sep + bloc}]) <= budget_jetons:
             texte += sep + bloc
             continue
-        # len // 4 + 4 <= budget  <=>  len <= (budget - 4) * 4 + 3
-        place = (budget_jetons - 4) * 4 + 3 - len(texte + sep) - len(marqueur)
+        # len // n + 4 <= budget  <=>  len <= (budget - 4) * n + n - 1
+        n = CARACTERES_PAR_JETON
+        place = (budget_jetons - 4) * n + n - 1 - len(texte + sep) - len(marqueur)
         if place > len(titre) + 1:
             texte += sep + bloc[:place] + marqueur
         break
