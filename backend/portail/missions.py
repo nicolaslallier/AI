@@ -31,6 +31,7 @@ from portail.boucle import (
     _outil_mesure,
     boucle_outils,
 )
+from portail.contexte import CARACTERES_PAR_JETON
 from portail.llm import ErreurLLM, FiltreReflexion, retirer_reflexion
 
 logger = logging.getLogger(__name__)
@@ -568,7 +569,8 @@ def _jetons(messages: list[dict], response_format: dict | None = None) -> int:
     """Même estimation que `contexte.estimer_jetons`, sur le message entier (pas `content` seul),
     plus le format de réponse, relayé au modèle."""
     reste = json.dumps(response_format, ensure_ascii=False) if response_format else ""
-    return sum(len(json.dumps(m, ensure_ascii=False)) // 4 + 4 for m in messages) + len(reste) // 4
+    n = CARACTERES_PAR_JETON
+    return sum(len(json.dumps(m, ensure_ascii=False)) // n + 4 for m in messages) + len(reste) // n
 
 
 def _noter_erreur(m: Mission, e: Exception) -> None:

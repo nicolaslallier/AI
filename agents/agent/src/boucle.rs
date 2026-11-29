@@ -178,6 +178,10 @@ async fn conclure(p: &Portail, mut messages: Vec<MessageLlm>, limite: bool) -> R
     })
 }
 
+/// Même ratio que `contexte.CARACTERES_PAR_JETON` (prudent : ~3 caractères par jeton en français
+/// et en code ; à 4, l'élagage laissait passer des requêtes au-delà de la fenêtre du modèle).
+const CARACTERES_PAR_JETON: u64 = 3;
+
 /// Même estimation que `missions._jetons` : le message entier (`tool_calls` compris), pas
 /// `content` seul — un agent qui écrit de gros fichiers remplit son contexte par les arguments.
 fn estimer(messages: &[MessageLlm]) -> u64 {
@@ -185,7 +189,7 @@ fn estimer(messages: &[MessageLlm]) -> u64 {
         .iter()
         .map(|m| {
             let json = serde_json::to_string(m).unwrap_or_default();
-            json.chars().count() as u64 / 4 + 4
+            json.chars().count() as u64 / CARACTERES_PAR_JETON + 4
         })
         .sum()
 }
@@ -490,7 +494,7 @@ mod tests {
     #[test]
     fn elaguer_comme_le_portail() {
         // mêmes cas que test_elagage / test_elagage_sous_le_seuil de backend/tests/test_boucle.py
-        let gros = "x".repeat(1200);
+        let gros = "x".repeat(900);
         let mut messages = vec![
             MessageLlm::nouveau("system", "s"),
             MessageLlm::nouveau("user", "u"),
@@ -506,10 +510,10 @@ mod tests {
         assert_eq!(messages[4].content.as_deref(), Some(gros.as_str()));
 
         // ~800 jetons : dans la bande 0,75-0,90, rien ne doit être retiré
-        let mut messages = vec![outil_msg(&"x".repeat(3190))];
+        let mut messages = vec![outil_msg(&"x".repeat(2400))];
         assert!((750..900).contains(&estimer(&messages)));
         assert_eq!(elaguer(&mut messages, 1000), 0);
-        assert_eq!(messages[0].content, Some("x".repeat(3190)));
+        assert_eq!(messages[0].content, Some("x".repeat(2400)));
     }
 
     #[test]
@@ -527,7 +531,7 @@ mod tests {
     fn elaguer_retire_aussi_les_arguments_des_anciens_appels() {
         let ecrire = |id: &str| MessageLlm {
             role: "assistant".into(),
-            tool_calls: Some(vec![appel(Some(id), json!("x".repeat(2000)))]),
+            tool_calls: Some(vec![appel(Some(id), json!("x".repeat(1500)))]),
             ..MessageLlm::default()
         };
         let mut messages = vec![ecrire("a"), outil_msg("ok"), ecrire("b")];
@@ -536,7 +540,7 @@ mod tests {
             |m: &MessageLlm| m.tool_calls.as_ref().unwrap()[0]["function"]["arguments"].clone();
         assert_eq!(args(&messages[0]), "{}"); // JSON valide, id conservé
         assert_eq!(messages[0].tool_calls.as_ref().unwrap()[0]["id"], "a");
-        assert_eq!(args(&messages[2]).as_str().unwrap().len(), 2000);
+        assert_eq!(args(&messages[2]).as_str().unwrap().len(), 1500);
     }
 
     #[tokio::test]

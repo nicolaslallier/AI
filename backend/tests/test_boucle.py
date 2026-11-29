@@ -95,7 +95,7 @@ async def test_contenu_none_sans_outil(outils):
 
 
 def test_elagage():
-    gros = "x" * 1200
+    gros = "x" * 900
     messages = [
         {"role": "system", "content": "s"},
         {"role": "user", "content": "u"},
@@ -129,10 +129,10 @@ def test_lire_plafonne_survit_a_l_elagage(tmp_path):
 
 def test_elagage_sous_le_seuil():
     # ~800 jetons : dans la bande 0,75-0,90, rien ne doit être retiré
-    messages = [{"role": "tool", "tool_call_id": "1", "content": "x" * 3190}]
+    messages = [{"role": "tool", "tool_call_id": "1", "content": "x" * 2400}]
     assert 750 <= estimer_jetons(messages) < 900
     assert elaguer_resultats_outils(messages, 1000) == 0
-    assert messages[0]["content"] == "x" * 3190
+    assert messages[0]["content"] == "x" * 2400
 
 
 def _appel_brut(tool_call):
