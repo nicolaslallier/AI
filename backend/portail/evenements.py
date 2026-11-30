@@ -48,8 +48,12 @@ class Bus:
             except asyncio.QueueFull:
                 pass  # abonné à la traîne : le sondage de secours le rattrapera
 
-    def emettre(self, type_: str, payload: dict | int | None = None) -> None:
-        signal: Signal = (type_, payload)  # type: ignore[assignment]
+    def emettre(
+        self,
+        type_: Literal["kanban", "pipelines", "bureau", "docs", "theme"],
+        payload: dict | int | None = None,
+    ) -> None:
+        signal: Signal = (type_, payload)
         self.publier(signal)
 
 
@@ -121,7 +125,7 @@ async def flux(bus: Bus, ping_s: float = 25) -> AsyncIterator[str]:
             if type_ == "kanban":
                 yield _sse(type_, {"projet_id": donnees} if isinstance(donnees, int) else {})
             elif type_ == "theme":
-                yield f"event: {type_}\ndata: {json.dumps(donnees, ensure_ascii=False)}\n\n"
+                yield _sse(type_, donnees if isinstance(donnees, dict) else {})
             else:
                 yield _sse(type_, {})
     finally:
